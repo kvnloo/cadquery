@@ -79,6 +79,8 @@ from cadquery.occ_impl.shapes import (
 from OCP.BOPAlgo import BOPAlgo_CheckStatus
 
 import pytest
+
+from cadquery import Workplane
 from pytest import approx, raises, fixture
 from contextlib import chdir
 from math import pi, sqrt
@@ -1123,6 +1125,19 @@ def test_clean():
 
     len((b1 + b2).Faces()) == 10
     len(clean(b1 + b2).Faces()) == 6
+
+
+def test_clean_keeps_valid_shape():
+
+    # UnifySameDomain makes this valid union invalid (#2143)
+    raw = Workplane().sphere(1).box(0.5, 4, 4, clean=False).val()
+
+    assert raw.isValid()
+
+    r = clean(raw)
+
+    assert r.isValid()
+    assert r.Volume() == approx(raw.Volume())
 
 
 def test_fill():

@@ -451,13 +451,20 @@ class Shape(object):
         self.label = ""
 
     def clean(self: T) -> T:
-        """Experimental clean using ShapeUpgrade"""
+        """
+        Experimental clean using ShapeUpgrade.
+
+        If cleaning would turn a valid shape into an invalid one, ``self`` is returned.
+        """
 
         upgrader = ShapeUpgrade_UnifySameDomain(self.wrapped, True, True, True)
         upgrader.AllowInternalEdges(False)
         upgrader.Build()
 
-        return self.__class__(upgrader.Shape())
+        rv = self.__class__(upgrader.Shape())
+
+        # UnifySameDomain can corrupt valid shapes; keep the input in that case
+        return rv if rv.isValid() or not self.isValid() else self
 
     def fix(self: T) -> T:
         """Try to fix shape if not valid"""
@@ -7595,14 +7602,18 @@ def clean(s: Shape) -> Shape:
     Adjacent faces and edges lying on the same underlying geometry are merged.
 
     :param s: Shape to clean.
-    :return: The cleaned shape.
+    :return: The cleaned shape. If cleaning would turn a valid shape into an invalid
+        one, ``s`` is returned unchanged.
     """
 
     builder = ShapeUpgrade_UnifySameDomain(s.wrapped, True, True, True)
     builder.AllowInternalEdges(False)
     builder.Build()
 
-    return _compound_or_shape(builder.Shape())
+    rv = _compound_or_shape(builder.Shape())
+
+    # UnifySameDomain can corrupt valid shapes; keep the input in that case
+    return rv if rv.isValid() or not s.isValid() else s
 
 
 def fill(s: Shape, constraints: Sequence[Shape | VectorLike] = ()) -> Shape:

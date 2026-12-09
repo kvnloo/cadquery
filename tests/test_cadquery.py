@@ -2953,7 +2953,8 @@ class TestCadQuery(BaseTest):
         self.assertEqual(14, s.faces().size())
 
         s = Workplane().sphere(1).box(0.5, 4, 4, clean=True)
-        assert len(s.edges().vals()) == 14
+        assert s.val().isValid()
+        assert len(s.edges().vals()) == 16
 
         s = (
             Workplane()
@@ -2983,10 +2984,32 @@ class TestCadQuery(BaseTest):
         assert len(s.edges().vals()) < 40
 
         s = Workplane().box(0.5, 4, 4).sphere(1, clean=True)
-        assert len(s.edges().vals()) == 14
+        assert s.val().isValid()
+        assert len(s.edges().vals()) == 16
 
         s = Workplane().sphere(1).wedge(0.5, 4, 4, 0, 0, 0.5, 4, clean=True)
-        assert len(s.edges().vals()) == 14
+        assert s.val().isValid()
+        assert len(s.edges().vals()) == 16
+
+    def testCleanKeepsValidShape(self):
+        """
+        UnifySameDomain turns this valid union into an invalid solid (#2143);
+        clean() has to return the valid, uncleaned shape instead.
+        """
+
+        exact = 8 + 4 / 3 * math.pi - math.pi * (0.5 - 2 * 0.015625 / 3)
+
+        raw = Workplane().sphere(1).box(0.5, 4, 4, clean=False).val()
+        self.assertTrue(raw.isValid())
+
+        cleaned = raw.clean()
+        self.assertTrue(cleaned.isValid())
+        self.assertAlmostEqual(cleaned.Volume(), exact, 3)
+
+        # the same holds for the default clean of Workplane operations
+        s = Workplane().sphere(1).box(0.5, 4, 4)
+        self.assertTrue(s.val().isValid())
+        self.assertAlmostEqual(s.val().Volume(), exact, 3)
 
     def testNoClean(self):
         """
