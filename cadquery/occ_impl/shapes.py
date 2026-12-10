@@ -457,7 +457,10 @@ class Shape(object):
         upgrader.AllowInternalEdges(False)
         upgrader.Build()
 
-        return self.__class__(upgrader.Shape())
+        rv = self.__class__(upgrader.Shape())
+
+        # never trade a valid shape for an invalid one
+        return rv if rv.isValid() or not self.isValid() else self
 
     def fix(self: T) -> T:
         """Try to fix shape if not valid"""
@@ -7595,14 +7598,18 @@ def clean(s: Shape) -> Shape:
     Adjacent faces and edges lying on the same underlying geometry are merged.
 
     :param s: Shape to clean.
-    :return: The cleaned shape.
+    :return: The cleaned shape, or ``s`` itself if cleaning would make a valid
+        shape invalid.
     """
 
     builder = ShapeUpgrade_UnifySameDomain(s.wrapped, True, True, True)
     builder.AllowInternalEdges(False)
     builder.Build()
 
-    return _compound_or_shape(builder.Shape())
+    rv = _compound_or_shape(builder.Shape())
+
+    # never trade a valid shape for an invalid one
+    return rv if rv.isValid() or not s.isValid() else s
 
 
 def fill(s: Shape, constraints: Sequence[Shape | VectorLike] = ()) -> Shape:

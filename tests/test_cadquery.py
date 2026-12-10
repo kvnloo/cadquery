@@ -2952,8 +2952,6 @@ class TestCadQuery(BaseTest):
 
         self.assertEqual(14, s.faces().size())
 
-        s = Workplane().sphere(1).box(0.5, 4, 4, clean=True)
-        assert len(s.edges().vals()) == 14
 
         s = (
             Workplane()
@@ -2982,11 +2980,20 @@ class TestCadQuery(BaseTest):
         )
         assert len(s.edges().vals()) < 40
 
-        s = Workplane().box(0.5, 4, 4).sphere(1, clean=True)
-        assert len(s.edges().vals()) == 14
+        for s in (
+            Workplane().sphere(1).box(0.5, 4, 4, clean=True),
+            Workplane().box(0.5, 4, 4).sphere(1, clean=True),
+            Workplane().sphere(1).wedge(0.5, 4, 4, 0, 0, 0.5, 4, clean=True),
+        ):
+            assert s.val().isValid()
+            assert len(s.edges().vals()) == 16
+            assert s.val().Volume() == approx(10.6507, abs=1e-3)
 
-        s = Workplane().sphere(1).wedge(0.5, 4, 4, 0, 0, 0.5, 4, clean=True)
-        assert len(s.edges().vals()) == 14
+        # clean() must not turn a valid shape into an invalid one
+        raw = Workplane().sphere(1).box(0.5, 4, 4, clean=False).val()
+        assert raw.isValid()
+        assert raw.clean().isValid()
+        assert occ_impl.shapes.clean(raw).isValid()
 
     def testNoClean(self):
         """
